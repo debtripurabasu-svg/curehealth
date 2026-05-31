@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>CureAI — AI Health Assistant + Doctors + Medicines</title>
+<meta name="description" content="AI health assistant that shows medicine images based on your symptoms. Multilingual, verified doctors, free to use."/>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#f4f7f4;--white:#fff;
+  --teal:#0d7c6e;--teal-dark:#095c52;--teal-light:#e6f5f3;--teal-mid:#12a090;
+  --blue:#1a56cc;--amber:#d97706;
+  --text:#111a15;--muted:#5c7269;--border:#cce0da;
+  --red:#dc2626;--green:#16a34a;
+  --shadow:0 4px 28px rgba(13,124,110,.09);
+  --shadow-lg:0 12px 48px rgba(13,124,110,.14);
+}
+html{scroll-behavior:smooth}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* ── NAV ── */
+nav{background:var(--white);border-bottom:1px solid var(--border);height:60px;
+  display:flex;align-items:center;justify-content:space-between;padding:0 28px;
+  position:sticky;top:0;z-index:500;box-shadow:0 2px 16px rgba(13,124,110,.08)}
+.logo{font-family:'Instrument Serif',serif;font-size:22px;color:var(--teal-dark);
+  display:flex;align-items:center;gap:8px;font-style:italic}
+.logo-dot{width:10px;height:10px;background:var(--teal-mid);border-radius:50%;display:inline-block;margin-right:2px}
+.nav-center{display:flex;gap:2px}
+.nav-btn{padding:7px 14px;border-radius:8px;font-size:13px;font-weight:500;
+  cursor:pointer;border:none;background:transparent;color:var(--muted);
+  font-family:'Outfit',sans-serif;transition:all .2s}
+.nav-btn.active,.nav-btn:hover{background:var(--teal-light);color:var(--teal)}
+.lang-wrap{display:flex;align-items:center;gap:8px}
+.lang-sel{padding:6px 10px;border:1px solid var(--border);border-radius:8px;
+  font-size:12px;background:var(--white);color:var(--text);cursor:pointer;font-family:'Outfit',sans-serif}
+
+/* ── HERO ── */
+.hero{background:linear-gradient(130deg,#095c52 0%,#0d7c6e 45%,#16a090 100%);
+  padding:52px 28px 44px;text-align:center;position:relative;overflow:hidden}
+.hero::after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:40px;
+  background:var(--bg);clip-path:ellipse(60% 100% at 50% 100%)}
+.hero-pulse{position:absolute;width:400px;height:400px;border-radius:50%;
+  border:1px solid rgba(255,255,255,.08);top:50%;left:50%;transform:translate(-50%,-50%);animation:ripple 4s ease-in-out infinite}
+.hero-pulse2{width:600px;height:600px;animation-delay:2s}
+@keyframes ripple{0%,100%{opacity:.5;transform:translate(-50%,-50%) scale(1)}50%{opacity:.15;transform:translate(-50%,-50%) scale(1.08)}}
+.hero-tag{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);
+  backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.25);border-radius:20px;
+  color:#fff;padding:5px 14px;font-size:11px;font-weight:600;letter-spacing:.07em;
+  margin-bottom:18px;position:relative;animation:fadeUp .6s ease both}
+.hero h1{font-family:'Instrument Serif',serif;font-size:clamp(34px,5.5vw,62px);
+  color:#fff;line-height:1.12;margin-bottom:12px;position:relative;animation:fadeUp .6s .1s ease both}
+.hero h1 em{font-style:italic;color:#7efff5}
+.hero p{color:rgba(255,255,255,.78);font-size:15px;max-width:480px;margin:0 auto 28px;
+  line-height:1.7;font-weight:300;position:relative;animation:fadeUp .6s .2s ease both}
+.hero-chips{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;position:relative;animation:fadeUp .6s .3s ease both}
+.hero-chip{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);
+  color:#fff;padding:7px 16px;border-radius:20px;font-size:12px;font-weight:500;
+  cursor:pointer;transition:all .2s;font-family:'Outfit',sans-serif}
+.hero-chip:hover{background:rgba(255,255,255,.25);transform:translateY(-2px)}
+
+/* ── MAIN ── */
+.main{max-width:1040px;margin:0 auto;padding:32px 20px 80px}
+.tab-panel{display:none}.tab-panel.active{display:block}
+
+/* ── CHAT LAYOUT ── */
+.chat-wrap{display:grid;grid-template-columns:1fr 264px;gap:20px;align-items:start}
+
+/* chat box */
+.chat-box{background:var(--white);border:1px solid var(--border);border-radius:18px;overflow:hidden;box-shadow:var(--shadow)}
+.chat-top{background:linear-gradient(90deg,var(--teal-dark),var(--teal-mid));
+  padding:14px 18px;display:flex;align-items:center;gap:10px}
+.chat-top-icon{width:38px;height:38px;background:rgba(255,255,255,.15);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:19px}
+.chat-top h3{color:#fff;font-size:14px;font-weight:600}
+.chat-top p{color:rgba(255,255,255,.7);font-size:11px;margin-top:1px}
+.live-dot{width:8px;height:8px;background:#7dffb3;border-radius:50%;margin-left:auto;
+  box-shadow:0 0 8px #7dffb3;animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+.chat-msgs{height:420px;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.chat-msgs::-webkit-scrollbar{width:3px}
+.chat-msgs::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+/* messages */
+.msg{display:flex;gap:8px;align-items:flex-start;animation:msgIn .3s ease}
+.msg.user{flex-direction:row-reverse}
+.av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.msg.ai .av{background:var(--teal-light);border:1px solid var(--border)}
+.msg.user .av{background:var(--teal);color:#fff}
+.bub{max-width:82%;padding:10px 14px;border-radius:14px;font-size:13px;line-height:1.65}
+.msg.ai .bub{background:#fff;border:1px solid var(--border);border-top-left-radius:4px;color:var(--text)}
+.msg.user .bub{background:var(--teal);color:#fff;border-top-right-radius:4px}
+
+/* medicine cards INSIDE chat */
+.med-cards-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.med-mini{background:var(--teal-light);border:1px solid var(--border);border-radius:10px;
+  padding:10px 12px;display:flex;align-items:center;gap:10px;min-width:160px;
+  cursor:pointer;transition:all .2s}
+.med-mini:hover{border-color:var(--teal);transform:translateY(-2px);box-shadow:var(--shadow)}
+.med-mini-img{width:44px;height:44px;border-radius:8px;object-fit:cover;flex-shrink:0;font-size:26px;
+  display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid var(--border)}
+.med-mini-name{font-size:12px;font-weight:600;color:var(--teal-dark)}
+.med-mini-use{font-size:10px;color:var(--muted);margin-top:2px}
+.med-mini-tag{font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;margin-top:3px;display:inline-block}
+.otc-tag{background:#f0fff4;color:var(--green)}
+.rx-tag{background:#fff1f1;color:var(--red)}
+
+.warn-bar{background:#fffbea;border:1px solid #f0d060;border-radius:8px;
+  padding:8px 12px;font-size:11px;color:#7a5f10;display:flex;gap:7px;align-items:flex-start}
+
+/* quick chips */
+.quick{padding:10px 14px;border-top:1px solid var(--border)}
+.quick-lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{background:var(--teal-light);color:var(--teal);border:1px solid #b0d8d2;
+  border-radius:16px;padding:4px 11px;font-size:11px;font-weight:500;cursor:pointer;
+  transition:all .2s;font-family:'Outfit',sans-serif}
+.chip:hover{background:var(--teal);color:#fff;transform:translateY(-1px)}
+
+/* input */
+.inp-wrap{padding:10px 12px;border-top:1px solid var(--border);background:#f8fbfa}
+.inp-row{display:flex;gap:8px;align-items:flex-end;background:#fff;
+  border:1.5px solid var(--border);border-radius:10px;padding:8px 10px;transition:border-color .2s}
+.inp-row:focus-within{border-color:var(--teal);box-shadow:0 0 0 3px rgba(13,124,110,.08)}
+textarea{flex:1;border:none;background:transparent;font-family:'Outfit',sans-serif;
+  font-size:13px;color:var(--text);resize:none;line-height:1.5;max-height:80px;overflow-y:auto}
+textarea:focus{outline:none}
+textarea::placeholder{color:#a0b8b2}
+.send-btn{width:34px;height:34px;border-radius:8px;background:var(--teal);border:none;
+  color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:all .2s;font-size:15px;flex-shrink:0}
+.send-btn:hover{background:var(--teal-dark);transform:scale(1.06)}
+.send-btn:disabled{background:var(--border);cursor:not-allowed;transform:none}
+
+/* sidebar */
+.sidebar{display:flex;flex-direction:column;gap:14px}
+.sc{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:17px;box-shadow:var(--shadow)}
+.sc h4{font-size:13px;font-weight:600;margin-bottom:11px;display:flex;align-items:center;gap:6px}
+.feat-list{display:flex;flex-direction:column;gap:7px}
+.fi{display:flex;gap:7px;font-size:12px;color:var(--muted);align-items:flex-start;line-height:1.5}
+.emg{background:#fff1f1;border-color:#ffcccc}
+.emg h4{color:var(--red)}
+.emg-num{font-family:'Instrument Serif',serif;font-size:32px;color:var(--red);text-align:center;padding:6px 0;letter-spacing:2px}
+.emg p{font-size:11px;color:#aa3333;text-align:center;line-height:1.5}
+.pro-sc{background:linear-gradient(135deg,var(--teal-dark),var(--teal-mid));border:none}
+.pro-sc h4,.pro-sc p{color:#fff}
+.pro-sc p{font-size:12px;color:rgba(255,255,255,.8);margin-bottom:11px;line-height:1.5}
+.pro-btn{display:block;text-align:center;background:#fff;color:var(--teal);
+  padding:9px;border-radius:8px;font-size:12px;font-weight:700;text-decoration:none;transition:all .2s}
+.pro-btn:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.15)}
+
+/* ── MEDICINE TAB ── */
+.sec-head{margin-bottom:24px}
+.sec-head h2{font-family:'Instrument Serif',serif;font-size:clamp(26px,3.5vw,38px);margin-bottom:6px}
+.sec-head h2 em{font-style:italic;color:var(--teal)}
+.sec-head p{color:var(--muted);font-size:13px;font-weight:300}
+
+.med-search{display:flex;gap:10px;margin-bottom:24px}
+.med-inp{flex:1;padding:12px 16px;border:1.5px solid var(--border);border-radius:10px;
+  font-family:'Outfit',sans-serif;font-size:14px;color:var(--text);background:#fff;transition:border-color .2s}
+.med-inp:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(13,124,110,.08)}
+.med-sbtn{padding:12px 22px;background:var(--teal);color:#fff;border:none;border-radius:10px;
+  font-family:'Outfit',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s}
+.med-sbtn:hover{background:var(--teal-dark);transform:translateY(-1px)}
+
+.med-cats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.cat-btn{padding:6px 14px;background:#fff;border:1.5px solid var(--border);border-radius:20px;
+  font-size:12px;font-weight:500;cursor:pointer;transition:all .2s;font-family:'Outfit',sans-serif;color:var(--muted)}
+.cat-btn.active,.cat-btn:hover{background:var(--teal);color:#fff;border-color:var(--teal)}
+
+.med-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px}
+.med-card{background:#fff;border:1px solid var(--border);border-radius:14px;overflow:hidden;
+  box-shadow:var(--shadow);transition:all .3s;cursor:pointer}
+.med-card:hover{transform:translateY(-5px);box-shadow:var(--shadow-lg);border-color:var(--teal)}
+.med-img-box{height:140px;display:flex;align-items:center;justify-content:center;font-size:54px;
+  position:relative;overflow:hidden}
+.med-img-box img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.med-img-fallback{position:relative;z-index:1;font-size:54px}
+.med-body{padding:13px}
+.med-name{font-size:14px;font-weight:600;margin-bottom:3px}
+.med-gen{font-size:11px;color:var(--muted);margin-bottom:7px}
+.med-uses{font-size:11px;color:var(--muted);margin-bottom:8px;line-height:1.4;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tag{display:inline-block;border-radius:4px;padding:2px 8px;font-size:10px;font-weight:700}
+.tag.otc{background:#f0fff4;color:var(--green)}
+.tag.rx{background:#fff1f1;color:var(--red)}
+.tag.both{background:#fff8e6;color:var(--amber)}
+
+/* medicine modal */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:600;
+  align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px)}
+.modal-bg.open{display:flex}
+.modal-box{background:#fff;border-radius:18px;max-width:500px;width:100%;
+  max-height:85vh;overflow-y:auto;box-shadow:0 24px 64px rgba(0,0,0,.22)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;
+  padding:18px 20px;border-bottom:1px solid var(--border);position:sticky;top:0;background:#fff;z-index:1}
+.modal-head h3{font-size:17px;font-weight:700}
+.close-x{background:none;border:none;font-size:22px;cursor:pointer;color:var(--muted);
+  width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:6px;transition:background .2s}
+.close-x:hover{background:var(--bg)}
+.modal-body{padding:20px}
+.modal-img{width:100%;height:200px;border-radius:12px;object-fit:cover;margin-bottom:16px;
+  display:flex;align-items:center;justify-content:center;font-size:80px}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.info-cell{background:var(--bg);border-radius:8px;padding:10px 12px}
+.info-cell .lbl{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:3px;font-weight:600}
+.info-cell .val{font-size:13px;font-weight:500;color:var(--text)}
+.info-cell.full{grid-column:1/-1}
+.warn-note{background:#fffbea;border:1px solid #f0d060;border-radius:8px;padding:10px 12px;font-size:12px;color:#7a5f10;line-height:1.5}
+
+/* ── DOCTORS TAB ── */
+.doc-tabs-row{display:flex;gap:10px;margin-bottom:24px}
+.dtab{padding:9px 20px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;
+  border:1.5px solid var(--border);background:#fff;color:var(--muted);transition:all .2s;font-family:'Outfit',sans-serif}
+.dtab.active{background:var(--teal);color:#fff;border-color:var(--teal)}
+.doc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.doc-card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:20px;
+  box-shadow:var(--shadow);transition:all .3s;text-align:center}
+.doc-card:hover{transform:translateY(-4px);border-color:var(--teal)}
+.doc-av{width:70px;height:70px;border-radius:50%;margin:0 auto 10px;font-size:30px;
+  background:linear-gradient(135deg,var(--teal-light),#d0f0eb);
+  display:flex;align-items:center;justify-content:center;border:3px solid var(--border)}
+.verified{display:inline-flex;align-items:center;gap:3px;background:#f0fff4;
+  color:var(--green);border-radius:10px;padding:3px 9px;font-size:10px;font-weight:600;margin-bottom:7px}
+.doc-name{font-size:15px;font-weight:600;margin-bottom:2px}
+.doc-spec{font-size:12px;color:var(--muted);margin-bottom:6px}
+.doc-stars{color:#f59e0b;font-size:12px;margin-bottom:10px}
+.book-btn{width:100%;padding:8px;background:var(--teal-light);color:var(--teal);
+  border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;
+  transition:all .2s;font-family:'Outfit',sans-serif}
+.book-btn:hover{background:var(--teal);color:#fff}
+
+/* register form */
+.reg-card{background:#fff;border:1px solid var(--border);border-radius:18px;padding:32px;
+  max-width:660px;margin:0 auto;box-shadow:var(--shadow)}
+.reg-card h2{font-family:'Instrument Serif',serif;font-size:28px;margin-bottom:6px;color:var(--teal-dark)}
+.reg-card>p{color:var(--muted);font-size:13px;margin-bottom:24px;line-height:1.6}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.fg{display:flex;flex-direction:column;gap:4px}
+.fg.full{grid-column:1/-1}
+.flbl{font-size:11px;font-weight:700;color:var(--text);letter-spacing:.04em;text-transform:uppercase}
+.finp,.fsel,.ftxt{padding:10px 13px;border:1.5px solid var(--border);border-radius:8px;
+  font-family:'Outfit',sans-serif;font-size:13px;color:var(--text);background:#fff;transition:border-color .2s}
+.finp:focus,.fsel:focus,.ftxt:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(13,124,110,.08)}
+.ftxt{resize:vertical;min-height:80px}
+.upload-zone{border:2px dashed var(--border);border-radius:10px;padding:22px;
+  text-align:center;cursor:pointer;transition:all .2s;background:#f8fbfa}
+.upload-zone:hover{border-color:var(--teal);background:var(--teal-light)}
+.upload-zone p{font-size:12px;color:var(--muted);margin-top:6px}
+.reg-btn{width:100%;padding:14px;background:linear-gradient(90deg,var(--teal-dark),var(--teal-mid));
+  color:#fff;border:none;border-radius:10px;font-family:'Outfit',sans-serif;font-size:14px;
+  font-weight:700;cursor:pointer;margin-top:10px;transition:all .2s;letter-spacing:.02em}
+.reg-btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(13,124,110,.25)}
+.reg-success{display:none;background:#f0fff4;border:1px solid #86efac;border-radius:10px;
+  padding:16px;text-align:center;color:var(--green);font-weight:500;margin-top:14px;font-size:14px}
+
+/* typing */
+.typing{display:flex;gap:4px;align-items:center;padding:2px 0}
+.typing span{width:6px;height:6px;border-radius:50%;background:var(--teal);opacity:.5;
+  animation:bounce 1.2s ease-in-out infinite}
+.typing span:nth-child(2){animation-delay:.2s}
+.typing span:nth-child(3){animation-delay:.4s}
+
+/* footer */
+footer{background:var(--text);color:rgba(255,255,255,.5);text-align:center;
+  padding:28px 24px;font-size:12px;line-height:1.9}
+footer strong{color:#fff}
+footer a{color:#7efff5;text-decoration:none}
+
+/* animations */
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes msgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes bounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-6px)}}
+
+@media(max-width:720px){
+  nav{padding:0 14px}
+  .nav-center{display:none}
+  .chat-wrap{grid-template-columns:1fr}
+  .form-grid{grid-template-columns:1fr}
+  .hero{padding:40px 16px 36px}
+  .main{padding:20px 14px 60px}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo"><span class="logo-dot"></span>CureAI</div>
+  <div class="nav-center">
+    <button class="nav-btn active" onclick="showTab('chat')">🤖 AI Health Chat</button>
+    <button class="nav-btn" onclick="showTab('meds')">💊 Medicines</button>
+    <button class="nav-btn" onclick="showTab('docs')">👨‍⚕️ Doctors</button>
+  </div>
+  <div class="lang-wrap">
+    <select class="lang-sel" id="langSel" onchange="setLang(this.value)">
+      <option value="en">🇬🇧 English</option>
+      <option value="hi">🇮🇳 हिन्दी</option>
+      <option value="bn">🇧🇩 বাংলা</option>
+      <option value="ta">🇮🇳 தமிழ்</option>
+      <option value="te">🇮🇳 తెలుగు</option>
+      <option value="mr">🇮🇳 मराठी</option>
+      <option value="es">🇪🇸 Español</option>
+      <option value="fr">🇫🇷 Français</option>
+      <option value="ar">🇸🇦 العربية</option>
+    </select>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-pulse"></div>
+  <div class="hero-pulse hero-pulse2"></div>
+  <div class="hero-tag">🌍 9 Languages · AI Powered · Free</div>
+  <h1>Smart Health Help<br/><em>Right Now</em></h1>
+  <p id="heroP">Ask your health question — get AI guidance + see the exact medicines you might need, with images and full details.</p>
+  <div class="hero-chips">
+    <span class="hero-chip" onclick="quickAsk('I have fever and body ache')">🤒 Fever & Body Ache</span>
+    <span class="hero-chip" onclick="quickAsk('I have a bad headache')">🧠 Headache</span>
+    <span class="hero-chip" onclick="quickAsk('I have acidity and stomach pain')">🫃 Acidity</span>
+    <span class="hero-chip" onclick="quickAsk('I have a cold and runny nose')">🤧 Cold & Flu</span>
+    <span class="hero-chip" onclick="showTab('docs');showDTab('reg')">📝 Register as Doctor</span>
+  </div>
+</section>
+
+<!-- MAIN CONTENT -->
+<div class="main">
+
+  <!-- ══ AI CHAT ══ -->
+  <div class="tab-panel active" id="tab-chat">
+    <div class="chat-wrap">
+
+      <div class="chat-box">
+        <div class="chat-top">
+          <div class="chat-top-icon">🧬</div>
+          <div>
+            <h3 id="ctitle">CureAI Health Assistant</h3>
+            <p id="csub">AI-powered · Shows medicine images based on your issue</p>
+          </div>
+          <div class="live-dot"></div>
+        </div>
+
+        <div class="chat-msgs" id="msgs">
+          <div class="warn-bar">⚠️ <span id="warnTxt">General health guidance only — not a medical diagnosis. Always consult a qualified doctor for treatment.</span></div>
+          <div class="msg ai">
+            <div class="av">🌿</div>
+            <div class="bub" id="welcomeB">Hello! I'm CureAI 👋 Tell me your health problem and I'll explain what it might be, what to do, and show you the medicines that are commonly used — with images and full details. What's your concern today?</div>
+          </div>
+        </div>
+
+        <div class="quick">
+          <div class="quick-lbl" id="qlbl">Tap a common issue</div>
+          <div class="chips">
+            <span class="chip" onclick="quickAsk('I have high blood pressure')">🫀 BP High</span>
+            <span class="chip" onclick="quickAsk('I have diabetes symptoms')">🩸 Diabetes</span>
+            <span class="chip" onclick="quickAsk('I have a cough and chest pain')">😮‍💨 Cough</span>
+            <span class="chip" onclick="quickAsk('I have skin rash and itching')">🔴 Skin Rash</span>
+            <span class="chip" onclick="quickAsk('I feel very tired and weak')">😴 Fatigue</span>
+            <span class="chip" onclick="quickAsk('I have back pain')">🦴 Back Pain</span>
+            <span class="chip" onclick="quickAsk('I have anxiety and stress')">🧘 Anxiety</span>
+          </div>
+        </div>
+
+        <div class="inp-wrap">
+          <div class="inp-row">
+            <textarea id="uinp" rows="1" placeholder="Describe your health problem..." onkeydown="handleKey(event)" oninput="autoR(this)"></textarea>
+            <button class="send-btn" id="sbtn" onclick="send()">➤</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar -->
+      <div class="sidebar">
+        <div class="sc">
+          <h4>💡 <span id="helpTitle">How It Helps You</span></h4>
+          <div class="feat-list">
+            <div class="fi">🤖 AI explains your symptoms clearly</div>
+            <div class="fi">💊 Shows medicine images for your issue</div>
+            <div class="fi">🌍 Works in 9 languages</div>
+            <div class="fi">🥦 Diet & lifestyle tips</div>
+            <div class="fi">👨‍⚕️ Guides you to the right doctor</div>
+            <div class="fi">🔒 100% private, no login needed</div>
+          </div>
+        </div>
+        <div class="sc emg">
+          <h4>🚨 Emergency</h4>
+          <div class="emg-num">112</div>
+          <p>Chest pain, breathing difficulty, unconsciousness — call immediately.</p>
+        </div>
+        <div class="sc pro-sc">
+          <h4>⭐ Go Premium</h4>
+          <p>Unlimited AI, personal health reports, video consults with doctors.</p>
+          <a class="pro-btn" href="#pricing">₹299/month — Upgrade</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ MEDICINES TAB ══ -->
+  <div class="tab-panel" id="tab-meds">
+    <div class="sec-head">
+      <h2>💊 Medicine <em>Database</em></h2>
+      <p>Search any medicine — see images, uses, dosage, side effects, and warnings</p>
+    </div>
+    <div class="med-search">
+      <input class="med-inp" id="mInp" placeholder="Search by name, use, or brand (e.g. Paracetamol, fever, Crocin)..." onkeydown="if(event.key==='Enter')srchMed()"/>
+      <button class="med-sbtn" onclick="srchMed()">🔍 Search</button>
+    </div>
+    <div class="med-cats" id="medCats"></div>
+    <div class="med-grid" id="medGrid"></div>
+  </div>
+
+  <!-- ══ DOCTORS TAB ══ -->
+  <div class="tab-panel" id="tab-docs">
+    <div class="doc-tabs-row">
+      <button class="dtab active" id="dt-find" onclick="showDTab('find')">🔍 Find Doctors</button>
+      <button class="dtab" id="dt-reg" onclick="showDTab('reg')">📝 Register as Doctor</button>
+    </div>
+
+    <div id="dp-find">
+      <div class="sec-head">
+        <h2>👨‍⚕️ Verified <em>Doctors</em></h2>
+        <p>Book online consultations with certified doctors — all specialties</p>
+      </div>
+      <div class="doc-grid" id="docGrid"></div>
+    </div>
+
+    <div id="dp-reg" style="display:none">
+      <div class="reg-card">
+        <h2>Register as a Doctor</h2>
+        <p>Join our growing network of verified healthcare professionals. Submit your details and credentials — we review within 24–48 hours and activate your profile so patients can find and book you.</p>
+        <div class="form-grid">
+          <div class="fg"><label class="flbl">First Name *</label><input class="finp" type="text" placeholder="First Name"/></div>
+          <div class="fg"><label class="flbl">Last Name *</label><input class="finp" type="text" placeholder="Last Name"/></div>
+          <div class="fg"><label class="flbl">Email *</label><input class="finp" type="email" placeholder="doctor@email.com"/></div>
+          <div class="fg"><label class="flbl">Phone *</label><input class="finp" type="tel" placeholder="+91 XXXXX XXXXX"/></div>
+          <div class="fg"><label class="flbl">Medical Reg. No. *</label><input class="finp" placeholder="MCI / State Council No."/></div>
+          <div class="fg"><label class="flbl">Specialization *</label>
+            <select class="fsel">
+              <option>General Physician</option><option>Cardiologist</option><option>Dermatologist</option>
+              <option>Neurologist</option><option>Orthopedic Surgeon</option><option>Pediatrician</option>
+              <option>Psychiatrist</option><option>Gynecologist</option><option>ENT Specialist</option>
+              <option>Diabetologist</option><option>Pulmonologist</option><option>Other</option>
+            </select>
+          </div>
+          <div class="fg"><label class="flbl">Experience (Years) *</label><input class="finp" type="number" placeholder="e.g. 8"/></div>
+          <div class="fg"><label class="flbl">Consultation Fee (₹) *</label><input class="finp" type="number" placeholder="e.g. 500"/></div>
+          <div class="fg full"><label class="flbl">Hospital / Clinic *</label><input class="finp" placeholder="Hospital or clinic name"/></div>
+          <div class="fg full"><label class="flbl">City & State *</label><input class="finp" placeholder="e.g. Kolkata, West Bengal"/></div>
+          <div class="fg full"><label class="flbl">Languages You Speak</label><input class="finp" placeholder="e.g. Bengali, Hindi, English"/></div>
+          <div class="fg full"><label class="flbl">About You</label><textarea class="ftxt" placeholder="Describe your expertise, approach, and what patients can expect..."></textarea></div>
+          <div class="fg full">
+            <label class="flbl">Upload Medical License *</label>
+            <div class="upload-zone" onclick="document.getElementById('lic').click()">
+              <div style="font-size:28px">📄</div>
+              <p>Click to upload your medical license (PDF or image)</p>
+              <input type="file" id="lic" style="display:none" accept=".pdf,.jpg,.jpeg,.png"/>
+            </div>
+          </div>
+        </div>
+        <button class="reg-btn" onclick="submitReg()">✅ Submit Registration</button>
+        <div class="reg-success" id="regOk">🎉 Application received! We'll verify your credentials and activate your profile within 24–48 hours. Watch your email for confirmation.</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- MODAL -->
+<div class="modal-bg" id="modal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="mName">Medicine</h3>
+      <button class="close-x" onclick="closeM()">✕</button>
+    </div>
+    <div class="modal-body" id="mBody"></div>
+  </div>
+</div>
+
+<footer>
+  <strong>CureAI</strong> — AI Health Assistant · Medicines · Verified Doctors<br/>
+  <span>⚕️ Not a substitute for professional medical advice. Always consult a doctor for diagnosis and treatment.</span><br/><br/>
+  <a href="#">Privacy</a> · <a href="#">Terms</a> · <a href="#">Advertise</a> · <a href="#">Contact</a><br/>
+  © 2024 CureAI. All rights reserved.
+</footer>
+
+<script>
+// ─────── LANGUAGE STRINGS ───────
+const L={
+  en:{hero:"Ask your health question — get AI guidance + see medicine images for your issue.",ct:"CureAI Health Assistant",cs:"AI-powered · Shows medicine images based on your issue",warn:"General health guidance only — not a medical diagnosis. Always consult a qualified doctor.",welcome:"Hello! I'm CureAI 👋 Tell me your health problem and I'll explain it, advise you, and show relevant medicine images. What's your concern?",ph:"Describe your health problem...",ql:"Tap a common issue",ht:"How It Helps You"},
+  hi:{hero:"अपना स्वास्थ्य प्रश्न पूछें — AI मार्गदर्शन + आपकी समस्या के अनुसार दवाओं की तस्वीरें देखें।",ct:"CureAI स्वास्थ्य सहायक",cs:"AI-संचालित · आपकी समस्या के अनुसार दवाएं दिखाता है",warn:"केवल सामान्य स्वास्थ्य जानकारी — चिकित्सीय निदान नहीं। हमेशा डॉक्टर से परामर्श करें।",welcome:"नमस्ते! मैं CureAI हूँ 👋 अपनी स्वास्थ्य समस्या बताएं और मैं समझाऊंगा + दवाओं की तस्वीरें दिखाऊंगा।",ph:"अपनी स्वास्थ्य समस्या बताएं...",ql:"सामान्य समस्या चुनें",ht:"यह कैसे मदद करता है"},
+  bn:{hero:"আপনার স্বাস্থ্য প্রশ্ন জিজ্ঞাসা করুন — AI নির্দেশনা + আপনার সমস্যা অনুযায়ী ওষুধের ছবি দেখুন।",ct:"CureAI স্বাস্থ্য সহায়ক",cs:"AI-চালিত · আপনার সমস্যা অনুযায়ী ওষুধ দেখায়",warn:"শুধুমাত্র সাধারণ স্বাস্থ্য তথ্য — চিকিৎসা নির্ণয় নয়। সর্বদা ডাক্তারের পরামর্শ নিন।",welcome:"হ্যালো! আমি CureAI 👋 আপনার স্বাস্থ্য সমস্যা বলুন এবং আমি ব্যাখ্যা করব ও ওষুধের ছবি দেখাব।",ph:"আপনার স্বাস্থ্য সমস্যা বর্ণনা করুন...",ql:"সাধারণ সমস্যা বেছে নিন",ht:"এটি কীভাবে সাহায্য করে"},
+  ta:{hero:"உங்கள் உடல்நல கேள்வியை கேளுங்கள் — AI வழிகாட்டுதல் + உங்கள் பிரச்சனைக்கான மருந்து படங்களை பாருங்கள்.",ct:"CureAI சுகாதார உதவியாளர்",cs:"AI-இயக்கப்படுகிறது · உங்கள் பிரச்சனைக்கான மருந்துகளை காட்டுகிறது",warn:"பொது சுகாதார தகவல் மட்டுமே — மருத்துவ நோயறிதல் அல்ல. மருத்துவரை அணுகவும்.",welcome:"வணக்கம்! நான் CureAI 👋 உங்கள் உடல்நல பிரச்சனையை சொல்லுங்கள், நான் விளக்கி மருந்து படங்களை காட்டுகிறேன்.",ph:"உங்கள் உடல்நல பிரச்சனையை விவரிக்கவும்...",ql:"பொதுவான பிரச்சனை தேர்வு",ht:"இது எவ்வாறு உதவுகிறது"},
+  te:{hero:"మీ ఆరోగ్య ప్రశ్న అడగండి — AI మార్గదర్శనం + మీ సమస్యకు సంబంధించిన మందుల చిత్రాలు చూడండి.",ct:"CureAI ఆరోగ్య సహాయకుడు",cs:"AI-ఆధారిత · మీ సమస్య ఆధారంగా మందులు చూపిస్తుంది",warn:"సాధారణ ఆరోగ్య సమాచారం మాత్రమే — వైద్య నిర్ధారణ కాదు. వైద్యుడిని సంప్రదించండి.",welcome:"నమస్కారం! నేను CureAI 👋 మీ ఆరోగ్య సమస్య చెప్పండి, నేను వివరించి మందుల చిత్రాలు చూపిస్తాను.",ph:"మీ ఆరోగ్య సమస్యను వివరించండి...",ql:"సాధారణ సమస్య ఎంచుకోండి",ht:"ఇది ఎలా సహాయపడుతుంది"},
+  mr:{hero:"तुमचा आरोग्य प्रश्न विचारा — AI मार्गदर्शन + तुमच्या समस्येनुसार औषधांची चित्रे पहा.",ct:"CureAI आरोग्य सहाय्यक",cs:"AI-चालित · तुमच्या समस्येनुसार औषधे दाखवते",warn:"केवळ सामान्य आरोग्य माहिती — वैद्यकीय निदान नाही. नेहमी डॉक्टरांचा सल्ला घ्या.",welcome:"नमस्कार! मी CureAI आहे 👋 तुमची आरोग्य समस्या सांगा आणि मी स्पष्ट करेन व औषधांची चित्रे दाखवेन.",ph:"तुमची आरोग्य समस्या सांगा...",ql:"सामान्य समस्या निवडा",ht:"हे कसे मदत करते"},
+  es:{hero:"Pregunta tu consulta de salud — orientación de IA + imágenes de medicamentos para tu problema.",ct:"CureAI Asistente de Salud",cs:"Con IA · Muestra imágenes de medicamentos según tu problema",warn:"Solo información general de salud — no es diagnóstico médico. Consulta siempre a un médico.",welcome:"¡Hola! Soy CureAI 👋 Cuéntame tu problema de salud y te explicaré qué puede ser y mostraré imágenes de medicamentos relevantes.",ph:"Describe tu problema de salud...",ql:"Temas comunes",ht:"Cómo te ayuda"},
+  fr:{hero:"Posez votre question santé — conseils IA + images des médicaments pour votre problème.",ct:"CureAI Assistant Santé",cs:"IA · Affiche les images de médicaments selon votre problème",warn:"Informations de santé générales uniquement — pas un diagnostic médical. Consultez toujours un médecin.",welcome:"Bonjour! Je suis CureAI 👋 Décrivez votre problème de santé et je l'expliquerai en montrant les images des médicaments pertinents.",ph:"Décrivez votre problème de santé...",ql:"Sujets courants",ht:"Comment ça vous aide"},
+  ar:{hero:"اسأل عن مشكلتك الصحية — إرشادات بالذكاء الاصطناعي + صور الأدوية المناسبة.",ct:"CureAI مساعد صحي",cs:"مدعوم بالذكاء الاصطناعي · يعرض صور الأدوية حسب مشكلتك",warn:"معلومات صحية عامة فقط — لا تغني عن الاستشارة الطبية. استشر طبيباً دائماً.",welcome:"مرحباً! أنا CureAI 👋 أخبرني بمشكلتك الصحية وسأشرحها وأعرض صور الأدوية المناسبة.",ph:"صف مشكلتك الصحية...",ql:"المواضيع الشائعة",ht:"كيف يساعدك"}
+};
+
+let lang='en';
+function setLang(l){
+  lang=l;
+  const s=L[l]||L.en;
+  document.getElementById('heroP').textContent=s.hero;
+  document.getElementById('ctitle').textContent=s.ct;
+  document.getElementById('csub').textContent=s.cs;
+  document.getElementById('warnTxt').textContent=s.warn;
+  document.getElementById('welcomeB').textContent=s.welcome;
+  document.getElementById('uinp').placeholder=s.ph;
+  document.getElementById('qlbl').textContent=s.ql;
+  document.getElementById('helpTitle').textContent=s.ht;
+  document.dir=l==='ar'?'rtl':'ltr';
+}
+
+// ─────── TABS ───────
+function showTab(t){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+  const i={chat:0,meds:1,docs:2}[t];
+  document.querySelectorAll('.nav-btn')[i]?.classList.add('active');
+  if(t==='meds')renderMeds();
+  if(t==='docs')renderDocs();
+}
+function showDTab(t){
+  ['find','reg'].forEach(x=>{
+    document.getElementById('dp-'+x).style.display=x===t?'block':'none';
+    document.getElementById('dt-'+x).classList.toggle('active',x===t);
+  });
+  if(t==='find')renderDocs();
+}
+
+// ─────── MEDICINE DATA ───────
+const MEDS=[
+  {id:1,name:'Paracetamol',gen:'Acetaminophen',cat:'Fever & Pain',type:'OTC',emoji:'🟡',
+   bg:'#fff8e1',uses:'Fever, headache, body ache, toothache, mild pain',
+   dose:'500–1000mg every 4–6 hours. Max 4g/day.',
+   side:'Safe at normal doses. Overdose causes liver damage.',
+   warn:'Avoid alcohol. Do not exceed max dose.',brands:'Crocin, Dolo 650, Tylenol',
+   img:'https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Paracetamol_tablets.jpg/320px-Paracetamol_tablets.jpg',
+   tags:['fever','headache','pain','body ache','temperature','cold','flu']},
+  {id:2,name:'Amoxicillin',gen:'Amoxicillin Trihydrate',cat:'Antibiotics',type:'Rx',emoji:'🔵',
+   bg:'#e3f2fd',uses:'Bacterial infections: throat, ear, chest, UTI, skin',
+   dose:'250–500mg three times daily, 5–10 days.',
+   side:'Diarrhoea, nausea, rash, allergic reaction.',
+   warn:'Prescription required. Tell doctor about penicillin allergy.',brands:'Mox, Novamox, Amoxil',
+   img:'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Amoxicillin_capsules.jpg/320px-Amoxicillin_capsules.jpg',
+   tags:['infection','throat','ear','chest','bacterial','antibiotic']},
+  {id:3,name:'Metformin',gen:'Metformin HCl',cat:'Diabetes',type:'Rx',emoji:'⬜',
+   bg:'#f3e5f5',uses:'Type 2 diabetes, blood sugar control',
+   dose:'500–850mg twice daily with meals.',
+   side:'Nausea, diarrhoea, stomach upset (usually temporary).',
+   warn:'Prescription needed. Monitor kidneys regularly.',brands:'Glyciphage, Glucophage, Obimet',
+   img:'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Metformin_500mg_tablets.jpg/320px-Metformin_500mg_tablets.jpg',
+   tags:['diabetes','blood sugar','insulin','glucose','diabetic']},
+  {id:4,name:'Omeprazole',gen:'Omeprazole',cat:'Acidity',type:'OTC',emoji:'🟣',
+   bg:'#ede7f6',uses:'Acid reflux, GERD, heartburn, stomach ulcers',
+   dose:'20–40mg once daily before breakfast.',
+   side:'Headache, diarrhoea, nausea, low Mg with long-term use.',
+   warn:'Long-term use may affect bone density.',brands:'Omez, Prilosec, Pan D',
+   img:'https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Omeprazole_20mg_capsules.jpg/320px-Omeprazole_20mg_capsules.jpg',
+   tags:['acidity','acid reflux','heartburn','stomach','gerd','gastric','ulcer']},
+  {id:5,name:'Cetirizine',gen:'Cetirizine HCl',cat:'Allergy',type:'OTC',emoji:'🟠',
+   bg:'#fff3e0',uses:'Allergy, hay fever, hives, runny nose, itching, rash',
+   dose:'10mg once daily.',
+   side:'Drowsiness, dry mouth, headache.',
+   warn:'Avoid driving if drowsy.',brands:'Zyrtec, Alerid, CTZ',
+   img:'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/Cetirizine_tablets.jpg/320px-Cetirizine_tablets.jpg',
+   tags:['allergy','rash','itching','hives','runny nose','sneezing','allergic']},
+  {id:6,name:'Amlodipine',gen:'Amlodipine Besylate',cat:'Blood Pressure',type:'Rx',emoji:'🩷',
+   bg:'#fce4ec',uses:'High blood pressure (hypertension), chest pain (angina)',
+   dose:'5–10mg once daily.',
+   side:'Swollen ankles, flushing, headache, dizziness.',
+   warn:'Prescription needed. Do not stop suddenly.',brands:'Amlip, Norvasc, Amlopres',
+   img:'https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Amlodipine_5mg_tablets.jpg/320px-Amlodipine_5mg_tablets.jpg',
+   tags:['blood pressure','hypertension','bp','heart','chest pain','angina','bp high']},
+  {id:7,name:'Ibuprofen',gen:'Ibuprofen',cat:'Fever & Pain',type:'OTC',emoji:'🟤',
+   bg:'#efebe9',uses:'Pain, inflammation, fever, arthritis, menstrual cramps',
+   dose:'200–400mg every 4–6 hours with food.',
+   side:'Stomach upset, heartburn, increased BP.',
+   warn:'Take with food. Avoid with kidney/liver issues.',brands:'Brufen, Advil, Combiflam',
+   img:'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0b/Ibuprofen_200mg_tablets.jpg/320px-Ibuprofen_200mg_tablets.jpg',
+   tags:['pain','fever','inflammation','arthritis','period pain','joint','headache']},
+  {id:8,name:'Azithromycin',gen:'Azithromycin',cat:'Antibiotics',type:'Rx',emoji:'🔴',
+   bg:'#fce4ec',uses:'Respiratory tract infections, skin infections, STI',
+   dose:'500mg day 1, then 250mg days 2–5.',
+   side:'Nausea, diarrhoea, stomach pain.',
+   warn:'Prescription required. Inform doctor of heart issues.',brands:'Azithral, Zithromax, Azee',
+   img:'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Azithromycin_250mg_tablets.jpg/320px-Azithromycin_250mg_tablets.jpg',
+   tags:['cough','chest infection','respiratory','lung','pneumonia','antibiotic','sore throat']},
+  {id:9,name:'Metronidazole',gen:'Metronidazole',cat:'Infections',type:'Rx',emoji:'🟢',
+   bg:'#e8f5e9',uses:'Bacterial and parasitic infections, diarrhoea, dental infections',
+   dose:'400mg three times daily for 5–7 days.',
+   side:'Nausea, metallic taste, dizziness.',
+   warn:'Avoid alcohol completely during treatment.',brands:'Flagyl, Metrogyl, Aristogyl',
+   img:'https://upload.wikimedia.org/wikipedia/commons/thumb/9/92/Metronidazole_400mg_tablets.jpg/320px-Metronidazole_400mg_tablets.jpg',
+   tags:['diarrhoea','infection','stomach','dental','parasitic','loose motions']},
+  {id:10,name:'Loratadine',gen:'Loratadine',cat:'Allergy',type:'OTC',emoji:'💚',
+   bg:'#f1f8e9',uses:'Non-drowsy allergy relief, hay fever, hives',
+   dose:'10mg once daily.',
+   side:'Headache, dry mouth (rare drowsiness).',
+   warn:'Preferred allergy choice for daytime use.',brands:'Claritin, Lorfast, Loratab',
+   img:'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e6/Loratadine_10mg.jpg/320px-Loratadine_10mg.jpg',
+   tags:['allergy','hay fever','hives','itching','non-drowsy']},
+  {id:11,name:'Vitamin D3',gen:'Cholecalciferol',cat:'Vitamins',type:'OTC',emoji:'☀️',
+   bg:'#fffde7',uses:'Vitamin D deficiency, bone health, immunity, fatigue',
+   dose:'1000–2000 IU daily or as prescribed.',
+   side:'Rare. High doses cause hypercalcemia.',
+   warn:'Test levels before high-dose supplementation.',brands:'Calcirol, Cholecalciferol, D3 Must',
+   img:'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Vitamin_D3_tablets.jpg/320px-Vitamin_D3_tablets.jpg',
+   tags:['fatigue','tired','weak','bone','immunity','vitamin d','deficiency']},
+  {id:12,name:'Antacid (Digene)',gen:'Aluminum + Magnesium',cat:'Acidity',type:'OTC',emoji:'🫧',
+   bg:'#e0f7fa',uses:'Heartburn, indigestion, acidity, sour stomach',
+   dose:'2 tablets or 10ml after meals and at bedtime.',
+   side:'Constipation or diarrhoea with overuse.',
+   warn:'Avoid taking with other medications (reduces absorption).',brands:'Digene, Gelusil, Mucaine',
+   img:'https://upload.wikimedia.org/wikipedia/commons/thumb/6/62/Antacid_tablets.jpg/320px-Antacid_tablets.jpg',
+   tags:['acidity','heartburn','indigestion','stomach','gas','bloating','sour']}
+];
+
+const CATS=[...new Set(MEDS.map(m=>m.cat))];
+let activeCat='All';
+
+function renderMeds(filter){
+  // Categories
+  const catEl=document.getElementById('medCats');
+  catEl.innerHTML=['All',...CATS].map(c=>`<button class="cat-btn ${c===activeCat?'active':''}" onclick="setCat('${c}')">${c}</button>`).join('');
+  // Grid
+  let list=filter?MEDS.filter(m=>
+    m.name.toLowerCase().includes(filter)||m.uses.toLowerCase().includes(filter)||
+    m.brands.toLowerCase().includes(filter)||m.gen.toLowerCase().includes(filter)
+  ):MEDS;
+  if(activeCat!=='All') list=list.filter(m=>m.cat===activeCat);
+  const grid=document.getElementById('medGrid');
+  if(!list.length){grid.innerHTML='<p style="color:var(--muted);grid-column:1/-1;padding:20px">No medicines found. Try a different search.</p>';return;}
+  grid.innerHTML=list.map(m=>`
+    <div class="med-card" onclick="openMed(${m.id})">
+      <div class="med-img-box" style="background:linear-gradient(135deg,${m.bg},#f8fbfa)">
+        <img src="${m.img}" alt="${m.name}" onerror="this.style.display='none'" loading="lazy"/>
+        <div class="med-img-fallback">${m.emoji}</div>
+      </div>
+      <div class="med-body">
+        <div class="med-name">${m.name}</div>
+        <div class="med-gen">${m.gen}</div>
+        <div class="med-uses">${m.uses}</div>
+        <span class="tag ${m.type==='Rx'?'rx':'otc'}">${m.type}</span>
+      </div>
+    </div>`).join('');
+}
+function setCat(c){activeCat=c;renderMeds();}
+function srchMed(){
+  activeCat='All';
+  renderMeds(document.getElementById('mInp').value.toLowerCase().trim());
+}
+
+function openMed(id){
+  const m=MEDS.find(x=>x.id===id);if(!m)return;
+  document.getElementById('mName').textContent=m.name;
+  document.getElementById('mBody').innerHTML=`
+    <div class="modal-img" style="background:linear-gradient(135deg,${m.bg},#f8fbfa)">
+      <img src="${m.img}" alt="${m.name}" style="width:100%;height:100%;object-fit:cover;border-radius:12px" onerror="this.outerHTML='<span style=font-size:72px>${m.emoji}</span>'" loading="lazy"/>
+    </div>
+    <div class="info-grid">
+      <div class="info-cell"><div class="lbl">Generic Name</div><div class="val">${m.gen}</div></div>
+      <div class="info-cell"><div class="lbl">Type</div><div class="val"><span class="tag ${m.type==='Rx'?'rx':'otc'}">${m.type}</span></div></div>
+      <div class="info-cell full"><div class="lbl">Common Brands</div><div class="val">${m.brands}</div></div>
+      <div class="info-cell full"><div class="lbl">Uses</div><div class="val">${m.uses}</div></div>
+      <div class="info-cell full"><div class="lbl">Dosage</div><div class="val">${m.dose}</div></div>
+      <div class="info-cell full"><div class="lbl">Side Effects</div><div class="val">${m.side}</div></div>
+    </div>
+    <div class="warn-note">⚠️ <strong>Warning:</strong> ${m.warn}</div>`;
+  document.getElementById('modal').classList.add('open');
+}
+function closeM(){document.getElementById('modal').classList.remove('open');}
+document.getElementById('modal').onclick=function(e){if(e.target===this)closeM();}
+
+// ─────── DOCTORS ───────
+const DOCS=[
+  {name:'Dr. Priya Sharma',spec:'General Physician',exp:'9 yrs',rating:'4.9',fee:'₹400',av:'👩‍⚕️',avail:'Mon–Sat'},
+  {name:'Dr. Amit Bose',spec:'Cardiologist',exp:'14 yrs',rating:'5.0',fee:'₹900',av:'👨‍⚕️',avail:'Mon–Fri'},
+  {name:'Dr. Sunita Rao',spec:'Dermatologist',exp:'7 yrs',rating:'4.8',fee:'₹600',av:'👩‍⚕️',avail:'Tue–Sun'},
+  {name:'Dr. Vikram Singh',spec:'Neurologist',exp:'12 yrs',rating:'4.9',fee:'₹1100',av:'👨‍⚕️',avail:'Mon–Thu'},
+  {name:'Dr. Ananya Das',spec:'Pediatrician',exp:'8 yrs',rating:'5.0',fee:'₹500',av:'👩‍⚕️',avail:'Mon–Sat'},
+  {name:'Dr. Rajan Mehta',spec:'Diabetologist',exp:'11 yrs',rating:'4.7',fee:'₹700',av:'👨‍⚕️',avail:'Wed–Sun'},
+  {name:'Dr. Leela Nair',spec:'Gynecologist',exp:'10 yrs',rating:'4.9',fee:'₹800',av:'👩‍⚕️',avail:'Mon–Fri'},
+  {name:'Dr. Suresh Kumar',spec:'ENT Specialist',exp:'6 yrs',rating:'4.8',fee:'₹550',av:'👨‍⚕️',avail:'Mon–Sat'},
+];
+function renderDocs(){
+  document.getElementById('docGrid').innerHTML=DOCS.map(d=>`
+    <div class="doc-card">
+      <div class="doc-av">${d.av}</div>
+      <div class="verified">✅ Verified</div>
+      <div class="doc-name">${d.name}</div>
+      <div class="doc-spec">${d.spec} · ${d.exp}</div>
+      <div class="doc-stars">${'★'.repeat(Math.floor(parseFloat(d.rating)))} ${d.rating} · ${d.avail}</div>
+      <div style="font-size:12px;color:var(--teal);font-weight:600;margin-bottom:10px">${d.fee} / consult</div>
+      <button class="book-btn">📅 Book Consultation</button>
+    </div>`).join('');
+}
+
+function submitReg(){
+  document.getElementById('regOk').style.display='block';
+  document.querySelector('.reg-btn').textContent='✅ Submitted!';
+  document.querySelector('.reg-btn').disabled=true;
+}
+
+// ─────── AI CHAT ───────
+const SYS=`You are CureAI, a compassionate AI health assistant. When a user describes a health problem:
+
+1. Briefly explain what the condition/symptom might be
+2. Give practical advice (rest, hydration, home remedies, when to see a doctor)
+3. Recommend commonly used medicines for this condition — list 2-4 medicines with their common names
+4. At the end, add a line: "MEDICINES_NEEDED: medicine1, medicine2, medicine3" (this helps show medicine images to the user)
+
+RULES:
+- Be warm, empathetic, use simple language
+- Never diagnose — explain possibilities only
+- Always say to see a doctor for serious issues
+- For emergencies (chest pain, difficulty breathing, unconsciousness), immediately say call 112
+- Respond in the SAME LANGUAGE the user writes in
+- Prescriptions: Rx medicines need a doctor's prescription — always mention this`;
+
+let msgs=[];
+let busy=false;
+
+function autoR(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,80)+'px';}
+function handleKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}}
+
+function quickAsk(q){
+  showTab('chat');
+  setTimeout(()=>{document.getElementById('uinp').value=q;send();},100);
+}
+
+function addMsg(role,html){
+  const c=document.getElementById('msgs');
+  const d=document.createElement('div');
+  d.className='msg '+role;
+  d.innerHTML=`<div class="av">${role==='ai'?'🌿':'👤'}</div><div class="bub">${html}</div>`;
+  c.appendChild(d);
+  c.scrollTop=c.scrollHeight;
+  return d;
+}
+
+function addTyping(){
+  const c=document.getElementById('msgs');
+  const d=document.createElement('div');
+  d.className='msg ai';d.id='typ';
+  d.innerHTML=`<div class="av">🌿</div><div class="bub"><div class="typing"><span></span><span></span><span></span></div></div>`;
+  c.appendChild(d);c.scrollTop=c.scrollHeight;
+}
+function remTyping(){const e=document.getElementById('typ');if(e)e.remove();}
+
+function fmt(t){
+  return t.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g,'<em>$1</em>')
+    .replace(/^[-•] (.+)$/gm,'<li>$1</li>')
+    .replace(/(<li>[\s\S]*?<\/li>)/g,'<ul style="padding-left:16px;margin:6px 0;display:flex;flex-direction:column;gap:3px">$1</ul>')
+    .replace(/\n\n/g,'<br/><br/>').replace(/\n/g,'<br/>');
+}
+
+// Extract medicine names and find matching cards
+function getMedCards(text){
+  const match=text.match(/MEDICINES_NEEDED:\s*([^\n]+)/i);
+  if(!match)return null;
+  const names=match[1].split(',').map(s=>s.trim().toLowerCase());
+  const found=[];
+  names.forEach(n=>{
+    const m=MEDS.find(x=>
+      x.name.toLowerCase().includes(n)||n.includes(x.name.toLowerCase())||
+      x.tags.some(t=>n.includes(t)||t.includes(n))
+    );
+    if(m&&!found.find(f=>f.id===m.id))found.push(m);
+  });
+  return found.slice(0,4);
+}
+
+function buildMedCardsHTML(cards){
+  if(!cards||!cards.length)return'';
+  return`<div class="med-cards-row">${cards.map(m=>`
+    <div class="med-mini" onclick="openMed(${m.id})">
+      <div class="med-mini-img">
+        <img src="${m.img}" style="width:44px;height:44px;border-radius:8px;object-fit:cover" onerror="this.outerHTML='${m.emoji}'" loading="lazy"/>
+      </div>
+      <div>
+        <div class="med-mini-name">${m.name}</div>
+        <div class="med-mini-use">${m.uses.split(',')[0]}</div>
+        <span class="med-mini-tag ${m.type==='Rx'?'rx-tag':'otc-tag'}">${m.type}</span>
+      </div>
+    </div>`).join('')}
+  </div><div style="font-size:10px;color:var(--muted);margin-top:6px">👆 Tap any medicine for full details</div>`;
+}
+
+async function send(){
+  const inp=document.getElementById('uinp');
+  const txt=inp.value.trim();
+  if(!txt||busy)return;
+  inp.value='';inp.style.height='auto';
+  busy=true;document.getElementById('sbtn').disabled=true;
+  addMsg('user',txt);
+  msgs.push({role:'user',content:txt});
+  addTyping();
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:SYS,messages:msgs})
+    });
+    const data=await res.json();
+    let reply=data.content?.[0]?.text||'Sorry, please try again.';
+    msgs.push({role:'assistant',content:reply});
+    remTyping();
+    // Extract and remove the MEDICINES_NEEDED line from display
+    const cards=getMedCards(reply);
+    const clean=reply.replace(/MEDICINES_NEEDED:[^\n]*/i,'').trim();
+    const medHTML=buildMedCardsHTML(cards);
+    addMsg('ai',fmt(clean)+(medHTML?'<br/>'+medHTML:''));
+  }catch(e){
+    remTyping();
+    addMsg('ai','⚠️ Connection error. Please check your internet and try again.');
+  }finally{
+    busy=false;document.getElementById('sbtn').disabled=false;
+    document.getElementById('uinp').focus();
+  }
+}
+
+// init
+renderMeds();
+renderDocs();
+</script>
+</body>
+</html>
